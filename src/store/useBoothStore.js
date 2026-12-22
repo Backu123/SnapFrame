@@ -6,8 +6,8 @@ import { SESSION_CONFIG, LAYOUTS } from '../config';
  * Shared across screens: frame layout, theme choice, camera captures, filters, sticker decorations, and session timer.
  */
 export const useBoothStore = create((set, get) => ({
-  // Frame Layout: 'C' (4-pose strip), 'F' (4-pose 2x2 grid), 'I' (2-pose split), 'K' (2-pose portrait)
-  layout: 'C',
+  // Frame Layout: '1' (4-pose strip), '2' (4-pose 2x2 grid), '3' (2-pose split), '4' (2-pose portrait)
+  layout: '1',
   setLayout: (layoutId) => {
     const layoutObj = LAYOUTS.find((l) => l.id === layoutId) || LAYOUTS[0];
     const initialPhotos = Array(layoutObj.photoCount).fill(null);
@@ -146,7 +146,7 @@ export const useBoothStore = create((set, get) => ({
       document.documentElement.setAttribute('data-theme', 'ohana');
     }
     set({
-      layout: 'C',
+      layout: '1',
       theme: 'ohana',
       filter: 'none',
       photos: [null, null, null, null],

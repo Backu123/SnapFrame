@@ -7,17 +7,21 @@ import { THEMES } from '../config';
  * Composes photos, frame theme colors, layout geometry (C, F, I, K),
  * date/branding stamps, and placed stickers into a pristine PNG Blob.
  */
-export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', photos = [], stickers = [] }) {
+export async function composeStripToBlob({ layoutId = '1', themeId = 'ohana', photos = [], stickers = [] }) {
   // Base preview dimensions
   const PREVIEW_SIZES = {
+    '1': { w: 260, h: 760 },
+    '2': { w: 440, h: 350 },
+    '3': { w: 440, h: 340 },
+    '4': { w: 300, h: 480 },
     C: { w: 260, h: 760 },
     F: { w: 440, h: 350 },
     I: { w: 440, h: 340 },
     K: { w: 300, h: 480 },
   };
 
-  const baseSize = PREVIEW_SIZES[layoutId] || PREVIEW_SIZES.C;
-  const SCALE = 2.5; // 2.5x high-res export
+  const baseSize = PREVIEW_SIZES[layoutId] || PREVIEW_SIZES['1'];
+  const SCALE = 2; // 2x high-res export (fast encode & sharp print quality)
   const WIDTH = Math.round(baseSize.w * SCALE);
   const HEIGHT = Math.round(baseSize.h * SCALE);
 
@@ -62,7 +66,7 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
   let sideCardRect = null;
   let footerY = HEIGHT - Math.round(65 * SCALE);
 
-  if (layoutId === 'F') {
+  if (layoutId === '2' || layoutId === 'F') {
     subtitle = '★ 4 POSE GRID ★';
     footerY = HEIGHT - Math.round(36 * SCALE);
     slots = [
@@ -76,7 +80,7 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
       w: Math.round(s.w * SCALE),
       h: Math.round(s.h * SCALE),
     }));
-  } else if (layoutId === 'I') {
+  } else if (layoutId === '3' || layoutId === 'I') {
     subtitle = '★ 2 POSE SPLIT ★';
     hasSideCard = true;
     sideCardRect = {
@@ -94,7 +98,7 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
       w: Math.round(s.w * SCALE),
       h: Math.round(s.h * SCALE),
     }));
-  } else if (layoutId === 'K') {
+  } else if (layoutId === '4' || layoutId === 'K') {
     subtitle = '★ 2 POSE DUO ★';
     footerY = HEIGHT - Math.round(58 * SCALE);
     slots = [
@@ -127,6 +131,14 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
   ctx.textAlign = 'center';
   ctx.fillText(subtitle, WIDTH / 2, Math.round(22 * SCALE));
 
+  // Preload all photos & image stickers in parallel instead of sequentially
+  const [loadedPhotos, loadedStickerImages] = await Promise.all([
+    Promise.all(slots.map((_, i) => loadImg(photos[i]))),
+    Promise.all(
+      stickers.map((stk) => (stk.type === 'image' && stk.src ? loadImg(stk.src) : Promise.resolve(null)))
+    ),
+  ]);
+
   // 3. Draw Photos
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i];
@@ -139,12 +151,9 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
     ctx.fillRect(slot.x - Math.round(2 * SCALE), slot.y - Math.round(2 * SCALE), slot.w + Math.round(4 * SCALE), slot.h + Math.round(4 * SCALE));
     ctx.shadowColor = 'transparent';
 
-    const photoSrc = photos[i];
-    if (photoSrc) {
-      const img = await loadImg(photoSrc);
-      if (img) {
-        ctx.drawImage(img, slot.x, slot.y, slot.w, slot.h);
-      }
+    const img = loadedPhotos[i];
+    if (img) {
+      ctx.drawImage(img, slot.x, slot.y, slot.w, slot.h);
     } else {
       ctx.fillStyle = '#E2E8F0';
       ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
@@ -185,7 +194,8 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
   }
 
   // 6. Draw Placed Stickers (scaled proportionally)
-  for (const stk of stickers) {
+  for (let i = 0; i < stickers.length; i++) {
+    const stk = stickers[i];
     ctx.save();
     const sx = (stk.x || 0) * SCALE;
     const sy = (stk.y || 0) * SCALE;
@@ -208,7 +218,7 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
       ctx.textBaseline = 'middle';
       ctx.fillText(stk.text || '', 0, 0);
     } else if (stk.type === 'image' && stk.src) {
-      const img = await loadImg(stk.src);
+      const img = loadedStickerImages[i];
       if (img) {
         ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
       }
@@ -217,11 +227,18 @@ export async function composeStripToBlob({ layoutId = 'C', themeId = 'ohana', ph
     ctx.restore();
   }
 
-  // Convert canvas to blob
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      const url = URL.createObjectURL(blob);
-      resolve({ blob, url });
-    }, 'image/png');
-  });
+  // Generate compressed WebP (fast upload for QR) + PNG (local download) in parallel
+  const toBlob = (type, quality) =>
+    new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
+
+  const [pngBlob, webpBlob] = await Promise.all([
+    toBlob('image/png'),
+    toBlob('image/webp', 0.9),
+  ]);
+
+  const previewBlob = pngBlob || webpBlob;
+  const uploadBlob = webpBlob || pngBlob;
+  const url = URL.createObjectURL(previewBlob);
+
+  return { blob: uploadBlob, pngBlob: previewBlob, url };
 }

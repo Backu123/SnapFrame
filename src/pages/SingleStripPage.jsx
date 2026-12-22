@@ -55,14 +55,23 @@ export default function SingleStripPage() {
     };
   }, [id]);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!strip?.url) return;
-    const a = document.createElement('a');
-    a.href = strip.url;
-    a.download = `snapframe-${strip.id}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    try {
+      // Fetch as blob so cross-origin Supabase Storage URLs download directly instead of opening a tab
+      const response = await fetch(strip.url);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `snapframe-${strip.id}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      window.open(strip.url, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (

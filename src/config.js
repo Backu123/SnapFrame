@@ -15,7 +15,7 @@ export const LAYOUTS = [
     id: '1',
     name: 'Layout 1',
     title: '4 Pose Strip',
-    sizeLabel: 'Size: 6x2 (Strip) 4 Pose',
+    sizeLabel: 'Size: 6x2 (Strip)',
     photoCount: 4,
     aspect: 'strip', // vertical strip 1 column x 4 rows
     description: 'Classic vertical photobooth strip with 4 poses stacked vertically.',
@@ -25,7 +25,7 @@ export const LAYOUTS = [
     id: '2',
     name: 'Layout 2',
     title: '4 Pose 2x2 Grid',
-    sizeLabel: 'Size: 6x4 (4R) 4 Pose',
+    sizeLabel: 'Size: 6x4 (4R)',
     photoCount: 4,
     aspect: 'grid', // landscape 2x2 grid
     description: 'Postcard format with 4 photos arranged in a 2x2 balanced grid.',
@@ -35,7 +35,7 @@ export const LAYOUTS = [
     id: '3',
     name: 'Layout 3',
     title: '2 Pose Split Card',
-    sizeLabel: 'Size: 6x4 (4R) 2 Pose',
+    sizeLabel: 'Size: 6x4 (4R)',
     photoCount: 2,
     aspect: 'split', // 2 photos on left, branding/note on right
     description: 'Modern split card with 2 vertical shots on the left and note card on the right.',
@@ -45,7 +45,7 @@ export const LAYOUTS = [
     id: '4',
     name: 'Layout 4',
     title: '2 Pose Portrait',
-    sizeLabel: 'Size: 6x4 (4R) 2 Pose',
+    sizeLabel: 'Size: 6x4 (4R)',
     photoCount: 2,
     aspect: 'duo', // portrait card with 2 photos stacked vertically
     description: 'Minimalist portrait card with 2 large stacked poses and signature footer.',

@@ -4,17 +4,14 @@ import KioskCard from '../components/common/KioskCard';
 import Header from '../components/common/Header';
 import BottomNav from '../components/common/BottomNav';
 import ShutterButton from '../components/common/ShutterButton';
-import { FILTERS } from '../config';
 import { useBoothStore } from '../store/useBoothStore';
-import { applyImageFilterToCanvas } from '../utils/filterProcessor';
 
 /**
  * PhotoboothPage (Screen 3 in Figma)
- * 3-Column Layout:
- * - Left: Filter picker (None, B&W, Vintage, Cool, Warm)
- * - Center: Mirrored live camera, countdown overlay, flash effect, shutter button
- * - Right: 4-slot image rack with retake capabilities
- * 
+ * 2-Column Layout:
+ * - Left: Mirrored live camera, countdown overlay, flash effect, flip camera toggle, shutter button
+ * - Right: Consistent image rack matching the chosen layout's shot count (2 or 4) with retake support
+ *
  * REACT PATTERN EXPLANATIONS:
  * 1. `useRef` for `videoRef`:
  *    Stores direct reference to the HTML <video> DOM element without causing re-renders.
@@ -27,9 +24,6 @@ export default function PhotoboothPage() {
   const navigate = useNavigate();
 
   // Zustand global booth state
-  const layout = useBoothStore((s) => s.layout);
-  const selectedFilter = useBoothStore((s) => s.filter);
-  const setFilter = useBoothStore((s) => s.setFilter);
   const photos = useBoothStore((s) => s.photos);
   const setPhoto = useBoothStore((s) => s.setPhoto);
   const clearPhoto = useBoothStore((s) => s.clearPhoto);
@@ -40,7 +34,7 @@ export default function PhotoboothPage() {
   const [cameraError, setCameraError] = useState(null);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [facingMode, setFacingMode] = useState('user'); // 'user' (front) or 'environment' (back)
-  const [countdown, setCountdown] = useState(null); // null or 3, 2, 1
+  const [countdown, setCountdown] = useState(null); // null or 10..1
   const [isFlashing, setIsFlashing] = useState(false);
   const [isSequenceRunning, setIsSequenceRunning] = useState(false);
   const [slotToRetake, setSlotToRetake] = useState(null);
@@ -157,16 +151,10 @@ export default function PhotoboothPage() {
     // Draw video frame
     ctx.drawImage(video, 0, 0, width, height);
 
-    // Reset transform matrix before pixel processing
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-    // Apply Safari-safe pixel filter transformation!
-    applyImageFilterToCanvas(ctx, width, height, selectedFilter);
-
     // Convert to image URL
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     setPhoto(targetSlot, dataUrl);
-  }, [facingMode, selectedFilter, setPhoto]);
+  }, [facingMode, setPhoto]);
 
   // Generate fallback cute placeholder shot for testing without webcam
   const handleGenerateSamplePhoto = (targetSlot) => {
@@ -201,12 +189,11 @@ export default function PhotoboothPage() {
     ctx.fillStyle = '#1F3A8A';
     ctx.fillText(`SnapFrame Pose #${targetSlot + 1}`, 320, 340);
 
-    applyImageFilterToCanvas(ctx, 640, 480, selectedFilter);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
     setPhoto(targetSlot, dataUrl);
   };
 
-  // Run the 3-second countdown and take shot
+  // Run the 10-second countdown and take shot
   const triggerCaptureForSlot = (targetSlot, continueSequence = false) => {
     if (countdown !== null) return; // Already counting down
 
@@ -269,66 +256,23 @@ export default function PhotoboothPage() {
     }
   };
 
-  // Check if all 4 photos are ready
+  // Check if all required photos for the selected layout are taken
   const allPhotosTaken = photos.every((p) => p !== null);
 
-  // Get active CSS filter string for live video preview
-  const currentFilterObj = FILTERS.find((f) => f.id === selectedFilter) || FILTERS[0];
-
   return (
-    <KioskCard maxWidth="max-w-6xl" className="min-h-[620px] justify-between">
+    <KioskCard maxWidth="max-w-5xl" className="justify-between py-4 sm:py-5">
       {/* Top Header with Logo and Timer */}
       <Header />
 
-      {/* Main 3-Column Photobooth Section */}
-      <main className="my-auto py-2">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch">
-          
-          {/* COLUMN 1: Choose Your Filter (Figma Left Column) */}
-          <section className="md:col-span-3 flex flex-col justify-start">
-            <div className="bg-white rounded-2xl border-3 border-[#1F3A8A] p-4 shadow-sm flex flex-col h-full">
-              <h2 className="font-fredoka font-bold text-center text-base sm:text-lg text-[#1F3A8A] mb-4 pb-2 border-b border-slate-200">
-                Choose Your Filter
-              </h2>
-
-              <div className="flex flex-col gap-2.5 flex-1 justify-center">
-                {FILTERS.map((f) => {
-                  const isSelected = selectedFilter === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFilter(f.id)}
-                      className={`w-full py-2.5 px-4 rounded-xl font-fredoka font-medium text-sm sm:text-base border-2 transition-all cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                        isSelected
-                          ? 'border-[#1F3A8A] bg-[#1F3A8A] text-white shadow-md scale-[1.02]'
-                          : 'border-slate-300 bg-slate-50 text-[#1F3A8A] hover:bg-white hover:border-[#1F3A8A]/50'
-                      }`}
-                    >
-                      {f.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Front/Back camera toggle button for phones/tablets */}
-              <button
-                type="button"
-                onClick={toggleFacingMode}
-                className="mt-4 py-2 px-3 rounded-xl border border-slate-300 text-xs font-nunito font-bold text-[#1F3A8A] bg-slate-100 hover:bg-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                title="Switch front/back camera"
-              >
-                Flip Camera
-              </button>
-            </div>
-          </section>
-
-          {/* COLUMN 2: Live Mirrored Camera Viewport & Shutter (Figma Center Column) */}
-          <section className="md:col-span-6 flex flex-col items-center">
+      {/* Main 2-Column Photobooth Section */}
+      <main className="my-auto py-1">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_180px] lg:grid-cols-[minmax(0,1fr)_200px] gap-4 sm:gap-5 items-stretch">
+          {/* COLUMN 1: Live Mirrored Camera Viewport & Shutter */}
+          <section className="flex flex-col items-center min-w-0">
             <div className="w-full bg-white rounded-2xl border-3 border-[#1F3A8A] overflow-hidden shadow-sm flex flex-col">
-              
-              {/* Camera Video Area */}
-              <div className="relative w-full aspect-[4/3] bg-slate-900 flex items-center justify-center overflow-hidden">
+
+              {/* Camera Video Area (capped to viewport height so the full booth fits on screen) */}
+              <div className="relative w-full aspect-[4/3] max-h-[54vh] bg-slate-900 flex items-center justify-center overflow-hidden">
                 {/* Live Video Element (playsInline & muted required for iOS/Safari) */}
                 <video
                   ref={videoRef}
@@ -336,18 +280,36 @@ export default function PhotoboothPage() {
                   muted
                   autoPlay
                   style={{
-                    filter: currentFilterObj.css,
                     transform: facingMode === 'user' ? 'scaleX(-1)' : 'none',
                   }}
-                  className="w-full h-full object-cover transition-all"
+                  className="w-full h-full object-cover"
                 />
+
+                {/* Flip Camera Button (floating top-right inside viewport) */}
+                {!cameraError && (
+                  <button
+                    type="button"
+                    onClick={toggleFacingMode}
+                    aria-label="Switch front or back camera"
+                    title="Switch front/back camera"
+                    className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-nunito font-bold backdrop-blur-xs transition-colors cursor-pointer"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                      <path d="M16 16h5v5" />
+                    </svg>
+                    <span>Flip</span>
+                  </button>
+                )}
 
                 {/* White Flash Effect on Photo Capture */}
                 {isFlashing && (
                   <div className="absolute inset-0 bg-white z-30 pointer-events-none animate-flash" />
                 )}
 
-                {/* Circular Countdown Overlay (as shown in Figma: circular badge in center) */}
+                {/* Circular Countdown Overlay */}
                 {countdown !== null && (
                   <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/25">
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-[#1F3A8A] bg-white flex items-center justify-center shadow-2xl animate-ping-once">
@@ -384,7 +346,7 @@ export default function PhotoboothPage() {
               </div>
 
               {/* Shutter Tray Bar matching Figma */}
-              <div className="bg-slate-100 border-t-2 border-slate-200 py-2 flex flex-col items-center justify-center relative">
+              <div className="bg-slate-100 border-t-2 border-slate-200 py-1.5 flex flex-col items-center justify-center relative">
                 {slotToRetake !== null && (
                   <div className="text-xs font-bold text-rose-600 font-nunito mb-1">
                     Retaking Shot #{slotToRetake + 1}
@@ -395,7 +357,7 @@ export default function PhotoboothPage() {
                   disabled={countdown !== null}
                   isCountingDown={countdown !== null}
                 />
-                <span className="text-xs font-nunito text-slate-500 mt-1">
+                <span className="text-xs font-nunito text-slate-500 mt-0.5 text-center px-2">
                   {countdown !== null
                     ? 'Get ready to smile!'
                     : isSequenceRunning
@@ -410,25 +372,23 @@ export default function PhotoboothPage() {
             </div>
           </section>
 
-          {/* COLUMN 3: Images Rack (Figma Right Column) */}
-          <section className="md:col-span-3 flex flex-col justify-start">
-            <div className="bg-white rounded-2xl border-3 border-[#1F3A8A] p-4 shadow-sm flex flex-col h-full">
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="font-fredoka font-bold text-base sm:text-lg text-[#1F3A8A]">
+          {/* COLUMN 2: Consistent Images Rack (matches camera height, scrolls internally) */}
+          <section className="md:relative flex flex-col">
+            <div className="bg-white rounded-2xl border-3 border-[#1F3A8A] p-3 shadow-sm flex flex-col max-h-[380px] md:max-h-none md:absolute md:inset-0">
+              {/* Uniform single-line header */}
+              <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-200 shrink-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="font-fredoka font-bold text-sm sm:text-base text-[#1F3A8A]">
                     Images
                   </h2>
-                  <span className="text-[10px] font-fredoka px-2 py-0.5 rounded-full bg-slate-800 text-white">
-                    Layout {layout}
-                  </span>
                 </div>
-                <span className="text-xs font-bold font-nunito px-2 py-0.5 rounded-full bg-blue-100 text-[#1F3A8A]">
+                <span className="text-[11px] font-bold font-nunito px-2 py-0.5 rounded-full bg-blue-100 text-[#1F3A8A] whitespace-nowrap shrink-0">
                   {photos.filter(Boolean).length} / {photos.length}
                 </span>
               </div>
 
-              {/* 4 Photo Slots */}
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5 flex-1">
+              {/* Consistent photo slots (uniform aspect-[4/3], spacing, and borders across all layouts) */}
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5 flex-1 min-h-0 overflow-y-auto slim-scroll p-0.5 pr-1 content-start">
                 {photos.map((photoUrl, idx) => {
                   const isFilled = photoUrl !== null;
                   const isCurrentSlot = activeSlotIndex === idx;
@@ -436,11 +396,11 @@ export default function PhotoboothPage() {
                   return (
                     <div
                       key={idx}
-                      className={`relative aspect-[4/3] rounded-xl border-2 overflow-hidden flex items-center justify-center transition-all ${
+                      className={`relative w-full aspect-[4/3] rounded-xl border-2 overflow-hidden flex items-center justify-center transition-colors shrink-0 ${
                         isCurrentSlot
-                          ? 'border-rose-400 ring-2 ring-rose-200'
+                          ? 'border-rose-400 bg-rose-50/40'
                           : isFilled
-                            ? 'border-[#1F3A8A]/40'
+                            ? 'border-[#1F3A8A]/40 bg-white'
                             : 'border-dashed border-slate-300 bg-slate-50'
                       }`}
                     >
@@ -459,7 +419,7 @@ export default function PhotoboothPage() {
                               setActiveSlotIndex(idx);
                               clearPhoto(idx);
                             }}
-                            className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer font-fredoka font-bold text-xs"
+                            className="absolute inset-0 bg-black/45 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer font-fredoka font-bold text-xs"
                             title={`Retake shot #${idx + 1}`}
                           >
                             <span>Retake</span>
@@ -485,7 +445,7 @@ export default function PhotoboothPage() {
                       if (!p) handleGenerateSamplePhoto(i);
                     });
                   }}
-                  className="mt-3 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-nunito text-slate-600 text-center cursor-pointer transition-colors"
+                  className="mt-3 shrink-0 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-nunito text-slate-600 text-center cursor-pointer transition-colors"
                 >
                   Fill empty slots for quick test
                 </button>

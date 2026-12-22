@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import KioskCard from '../components/common/KioskCard';
@@ -31,15 +31,21 @@ export default function DownloadPage() {
   // Local rendered state
   const [renderedUrl, setRenderedUrl] = useState(null);
   const [stripId, setStripId] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
   const [isComposing, setIsComposing] = useState(true);
+  const [isUploading, setIsUploading] = useState(true);
   const [shareSuccess, setShareSuccess] = useState(false);
-
+  const hasUploadedRef = useRef(false);
   // Render composite strip & upload to service on mount
   useEffect(() => {
+    if (hasUploadedRef.current) return;
+    hasUploadedRef.current = true;
     let isMounted = true;
 
     async function generateAndUpload() {
       setIsComposing(true);
+      setIsUploading(true);
+      setUploadError(null);
       try {
         const { blob, url } = await composeStripToBlob({
           layoutId: layout,
@@ -50,9 +56,11 @@ export default function DownloadPage() {
 
         if (!isMounted) return;
 
+        // Show the preview immediately once the local canvas finishes
         setRenderedUrl(url);
+        setIsComposing(false);
 
-        // Upload strip through service (returns { id, url })
+        // Upload compressed strip in the background for the QR code
         const uploadResult = await uploadStrip(blob, {
           theme,
           caption: 'My SnapFrame Strip',
@@ -60,11 +68,15 @@ export default function DownloadPage() {
 
         if (isMounted) {
           setStripId(uploadResult.id);
-          setIsComposing(false);
+          setIsUploading(false);
         }
       } catch (err) {
         console.error('Failed to compose or upload strip:', err);
-        if (isMounted) setIsComposing(false);
+        if (isMounted) {
+          setUploadError(err.message || 'Could not upload strip to cloud.');
+          setIsComposing(false);
+          setIsUploading(false);
+        }
       }
     }
 
@@ -95,7 +107,7 @@ export default function DownloadPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'My SnapFrame Photobooth Strip 💕',
+          title: 'My SnapFrame Photobooth Strip',
           text: 'Check out our cute photo strip from SnapFrame!',
           url: shareTargetUrl,
         });
@@ -165,7 +177,7 @@ export default function DownloadPage() {
                 onClick={handleDownloadPNG}
                 disabled={isComposing || !renderedUrl}
                 className="w-full"
-                iconLeft={<span className="text-lg">💾</span>}
+                iconLeft={<span className="text-lg"></span>}
               >
                 Download PNG
               </Button>
@@ -180,9 +192,10 @@ export default function DownloadPage() {
 
             {/* Dashed Border Container for QR Code */}
             <div className="my-auto flex flex-col items-center justify-center p-6 sm:p-8 border-3 border-dashed border-slate-400 rounded-2xl bg-slate-50/60 max-w-[280px] w-full text-center">
-              {isComposing ? (
-                <div className="w-40 h-40 flex items-center justify-center">
+              {isUploading ? (
+                <div className="w-40 h-40 flex flex-col items-center justify-center gap-2">
                   <div className="w-8 h-8 border-3 border-[#1F3A8A] border-t-transparent rounded-full animate-spin" />
+                  <span className="text-[11px] font-nunito text-slate-500">Creating QR link...</span>
                 </div>
               ) : stripId ? (
                 <div className="p-2 bg-white rounded-xl shadow-xs">
@@ -193,6 +206,11 @@ export default function DownloadPage() {
                     includeMargin={false}
                     fgColor="#1F3A8A"
                   />
+                </div>
+              ) : uploadError ? (
+                <div className="w-40 h-40 flex flex-col items-center justify-center text-xs text-rose-600 px-2">
+                  <span className="text-2xl mb-1">⚠️</span>
+                  <span>{uploadError}</span>
                 </div>
               ) : (
                 <div className="w-40 h-40 flex items-center justify-center text-xs text-slate-400">
@@ -214,11 +232,11 @@ export default function DownloadPage() {
                 variant="secondary"
                 size="md"
                 onClick={handleShare}
-                disabled={isComposing || !stripId}
+                disabled={isUploading || !stripId}
                 className="w-full"
-                iconLeft={<span className="text-lg">🔗</span>}
+                iconLeft={<span className="text-lg"></span>}
               >
-                {shareSuccess ? 'Link Copied! 📋✨' : 'Share Photo Strip'}
+                {shareSuccess ? 'Link Copied!' : 'Share Photo Strip'}
               </Button>
 
               <button
@@ -226,7 +244,7 @@ export default function DownloadPage() {
                 onClick={() => navigate('/gallery')}
                 className="w-full py-1 text-center text-xs text-[#1F3A8A] hover:underline font-nunito font-bold cursor-pointer"
               >
-                View Community Gallery 🖼️
+                View Community Gallery
               </button>
             </div>
           </section>
@@ -236,7 +254,6 @@ export default function DownloadPage() {
 
       {/* Bottom Navigation matching Figma */}
       <BottomNav
-        onBack={() => navigate('/design')}
         onContinue={handleDone}
         continueText="Done"
         continueIcon="✓"

@@ -4,10 +4,11 @@ import KonvaStickerItem from './KonvaStickerItem';
 import { THEMES } from '../../config';
 
 /**
- * Helper to compute stage dimensions & photo placement for Layouts C, F, I, K
+ * Helper to compute stage dimensions & photo placement for Layouts 1, 2, 3, 4
  */
 function getLayoutConfig(layoutId) {
   switch (layoutId) {
+    case '2':
     case 'F': // 6x4 2x2 Grid (landscape)
       return {
         width: 440,
@@ -21,6 +22,7 @@ function getLayoutConfig(layoutId) {
         footerY: 314,
         subtitle: '★ 4 POSE GRID ★',
       };
+    case '3':
     case 'I': // 6x4 2 Pose Split (landscape)
       return {
         width: 440,
@@ -34,6 +36,7 @@ function getLayoutConfig(layoutId) {
         footerY: 316,
         subtitle: '★ 2 POSE SPLIT ★',
       };
+    case '4':
     case 'K': // 6x4 2 Pose Portrait Duo
       return {
         width: 300,
@@ -45,6 +48,7 @@ function getLayoutConfig(layoutId) {
         footerY: 420,
         subtitle: '★ 2 POSE DUO ★',
       };
+    case '1':
     case 'C':
     default: // 6x2 Strip 4 Pose (classic tall strip)
       return {
@@ -68,7 +72,7 @@ function getLayoutConfig(layoutId) {
  */
 const PhotoStripCanvas = forwardRef(function PhotoStripCanvas(
   {
-    layoutId = 'C',
+    layoutId = '1',
     themeId = 'ohana',
     photos = [],
     stickers = [],
