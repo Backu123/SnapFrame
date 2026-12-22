@@ -1,0 +1,30 @@
+{
+  "categories": [
+    {
+      "id": "characters",
+      "name": "Couple & Chibi",
+      "stickers": [
+        { "id": "char-boy", "name": "Boy Avatar", "src": "/stickers/characters/boy-head.svg", "type": "image" },
+        { "id": "char-girl", "name": "Girl Avatar", "src": "/stickers/characters/girl-head.svg", "type": "image" }
+      ]
+    },
+    {
+      "id": "flowers",
+      "name": "Flowers",
+      "stickers": [
+        { "id": "svg-flower-1", "name": "Pink Blossom", "src": "/stickers/flowers/blossom.svg", "type": "image" },
+        { "id": "svg-flower-2", "name": "Daisy Flower", "src": "/stickers/flowers/daisy.svg", "type": "image" },
+        { "id": "svg-flower-3", "name": "Red Tulip", "src": "/stickers/flowers/tulip.svg", "type": "image" },
+        { "id": "svg-flower-4", "name": "Sunflower", "src": "/stickers/flowers/sunflower.svg", "type": "image" }
+      ]
+    },
+    {
+      "id": "cute",
+      "name": "Cute & Sparkles",
+      "stickers": [
+        { "id": "svg-sparkle-1", "name": "Sparkle Star", "src": "/stickers/cute/star.svg", "type": "image" },
+        { "id": "svg-heart-1", "name": "Sweet Heart", "src": "/stickers/cute/heart.svg", "type": "image" }
+      ]
+    }
+  ]
+}

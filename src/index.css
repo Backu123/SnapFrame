@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --theme-primary: #4F86F7;
+    --theme-sky: #DCEBFF;
+    --theme-midnight: #1F3A8A;
+    --theme-blossom: #F9B8D3;
+    --theme-aurora: #C9B8F5;
+    --theme-cream: #FFF9F2;
+    --theme-coral: #FF6584;
+    --theme-coral-hover: #F84E71;
+    --theme-coral-shadow: #C93052;
+    --theme-card-bg: linear-gradient(180deg, #FFFFFF 0%, #F1F6FF 100%);
+    --theme-frame-bg: #E9F2FF;
+    --theme-frame-border: #3262D4;
+    --theme-frame-text: #1F3A8A;
+  }
+
+  /* Themes */
+  html[data-theme="ohana"] {
+    --theme-primary: #3B82F6;
+    --theme-frame-bg: #E0EFFF;
+    --theme-frame-border: #2563EB;
+    --theme-frame-text: #1E3A8A;
+  }
+
+  html[data-theme="dream"] {
+    --theme-primary: #7C3AED;
+    --theme-frame-bg: #1E1B4B;
+    --theme-frame-border: #6366F1;
+    --theme-frame-text: #E0E7FF;
+  }
+
+  html[data-theme="flower-shop"] {
+    --theme-primary: #D97706;
+    --theme-frame-bg: #FFFBEB;
+    --theme-frame-border: #B45309;
+    --theme-frame-text: #78350F;
+  }
+
+  html[data-theme="cute-pastel"] {
+    --theme-primary: #EC4899;
+    --theme-frame-bg: #FDF2F8;
+    --theme-frame-border: #DB2777;
+    --theme-frame-text: #831843;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #DCEBFF 0%, #4F86F7 100%);
+    background-attachment: fixed;
+    color: #1F3A8A;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Accessibility focus ring */
+  *:focus-visible {
+    outline: 3px solid #4F86F7;
+    outline-offset: 2px;
+  }
+}
+
+/* Custom font utilities */
+.font-fredoka {
+  font-family: 'Fredoka', cursive, sans-serif;
+}
+
+.font-nunito {
+  font-family: 'Nunito', sans-serif;
+}
+
+/* Die-cut sticker style wordmark */
+.wordmark-diecut {
+  font-family: 'Fredoka', cursive, sans-serif;
+  font-weight: 700;
+  color: #4F86F7;
+  -webkit-text-stroke: 5px #FFFFFF;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 6px rgba(31, 58, 138, 0.22));
+}
+
+@media (min-width: 768px) {
+  .wordmark-diecut {
+    -webkit-text-stroke: 7px #FFFFFF;
+  }
+}
+
+/* Kiosk Card Frame matching Figma */
+.kiosk-card {
+  border: 3.5px solid #1F3A8A;
+  border-radius: 28px;
+  background: var(--theme-card-bg);
+  box-shadow: 0 16px 36px -10px rgba(31, 58, 138, 0.25);
+}
+
+/* Chunky pill buttons with 3D press-down effect */
+.btn-pink {
+  background-color: var(--theme-coral);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 var(--theme-coral-shadow);
+  transition: transform 0.08s ease-in-out, box-shadow 0.08s ease-in-out;
+}
+
+.btn-pink:hover:not(:disabled) {
+  background-color: var(--theme-coral-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 0 var(--theme-coral-shadow);
+}
+
+.btn-pink:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--theme-coral-shadow);
+}
+
+.btn-pink:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: 0 3px 0 rgba(100, 116, 139, 0.4);
+  background-color: #CBD5E1;
+  color: #64748B;
+}
+
+/* Figma Button: Pink to White with Expanding Circle Underneath */
+.btn-start-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--theme-coral);
+  color: #FFFFFF;
+  border: 2.5px solid var(--theme-coral);
+  box-shadow: 0 5px 0 var(--theme-coral-shadow);
+  transition: color 0.28s ease, transform 0.1s ease, box-shadow 0.1s ease;
+  z-index: 1;
+}
+
+/* Circle underneath the text that expands to cover the whole button as a white bg */
+.btn-start-hero::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  transform: translate(-50%, -50%);
+  transition: width 0.36s cubic-bezier(0.4, 0, 0.2, 1), height 0.36s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.btn-start-hero:hover::before {
+  width: 400px;
+  height: 400px;
+}
+
+.btn-start-hero:hover {
+  color: var(--theme-coral);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--theme-coral-shadow);
+}
+
+.btn-start-hero:hover svg {
+  stroke: var(--theme-coral);
+}
+
+.btn-start-hero:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--theme-coral-shadow);
+}
+
+/* Secondary chunky button */
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: #1F3A8A;
+  border: 2px solid #1F3A8A;
+  box-shadow: 0 4px 0 #1F3A8A;
+  transition: transform 0.08s ease-in-out, box-shadow 0.08s ease-in-out;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #F8FAFC;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #1F3A8A;
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1F3A8A;
+}
+
+/* Camera flash animation */
+@keyframes flash-burst {
+  0% { opacity: 0; }
+  30% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.animate-flash {
+  animation: flash-burst 0.45s ease-out forwards;
+}
